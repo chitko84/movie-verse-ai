@@ -1,0 +1,6 @@
+{
+  "name": "MovieVerse AI",
+  "description": "A full-stack AI-powered movie discovery platform featuring intelligent recommendations, SafeWatch suitability guides, group movie sync rooms, AI budget planning, smart watch scheduling, and group preference matchmaking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

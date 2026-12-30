@@ -1,0 +1,226 @@
+{
+  "entities": {
+    "WatchlistItem": {
+      "title": "Watchlist Item",
+      "description": "A movie saved by a user to their personal watchlist.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Movie ID" },
+        "title": { "type": "string", "description": "Movie title" },
+        "poster": { "type": "string", "description": "URL to poster image" },
+        "banner": { "type": "string", "description": "URL to banner/backdrop image" },
+        "rating": { "type": "number", "description": "Movie rating" },
+        "year": { "type": "number", "description": "Release year" },
+        "genre": { "type": "array", "items": { "type": "string" }, "description": "List of genres" },
+        "overview": { "type": "string", "description": "Movie plot summary" },
+        "addedAt": { "type": "string", "format": "date-time", "description": "Timestamp when added" }
+      },
+      "required": ["id", "title", "poster", "addedAt"]
+    },
+    "WatchSchedule": {
+      "title": "Watch Schedule",
+      "description": "A scheduled movie watch session for a user.",
+      "type": "object",
+      "properties": {
+        "movieId": { "type": "string", "description": "The ID of the movie being scheduled" },
+        "movieTitle": { "type": "string", "description": "Title of the movie" },
+        "poster": { "type": "string", "description": "URL to movie poster" },
+        "backdrop": { "type": "string", "description": "URL to movie backdrop" },
+        "genre": { "type": "string" },
+        "rating": { "type": "number" },
+        "year": { "type": "string" },
+        "overview": { "type": "string" },
+        "source": { "type": "string", "enum": ["tmdb", "custom"] },
+        "watchDate": { "type": "string", "format": "date", "description": "YYYY-MM-DD" },
+        "watchTime": { "type": "string", "format": "time", "description": "HH:mm" },
+        "watchingMood": { "type": "string" },
+        "watchingWith": { "type": "string" },
+        "reminderNote": { "type": "string" },
+        "aiSuggestion": { "type": "string" },
+        "status": { "type": "string", "enum": ["scheduled", "watched", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["movieId", "movieTitle", "watchDate", "watchTime", "status"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Extended information for a registered user.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "phone": { "type": "string" },
+        "favoriteGenre": { "type": "string" },
+        "bio": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role"]
+    },
+    "Endorsement": {
+      "title": "Endorsement",
+      "description": "A 'like' or endorsement of a movie by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "movieId": { "type": "string" },
+        "movieTitle": { "type": "string" },
+        "endorsedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "movieId", "endorsedAt"]
+    },
+    "CustomMovie": {
+      "title": "Custom Movie",
+      "description": "A movie entry created manually by an admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "poster": { "type": "string" },
+        "backdrop": { "type": "string" },
+        "rating": { "type": "number" },
+        "year": { "type": "number" },
+        "genre": { "type": "array", "items": { "type": "string" } },
+        "overview": { "type": "string" },
+        "trailerUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string" }
+      },
+      "required": ["title", "poster", "rating", "year", "genre", "overview", "createdBy"]
+    },
+    "CineSyncRoom": {
+      "title": "CineSync Room",
+      "description": "A social movie deciding room.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "creatorId": { "type": "string" },
+        "creatorEmail": { "type": "string" },
+        "groupMood": { "type": "string" },
+        "availableTime": { "type": "string" },
+        "preferredLanguage": { "type": "string" },
+        "preferredGenres": { "type": "array", "items": { "type": "string" } },
+        "finalMovieId": { "type": "string" },
+        "finalMovieTitle": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "finalized"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "creatorId", "groupMood", "status"]
+    },
+    "CineSyncMovie": {
+      "title": "CineSync Movie Option",
+      "description": "A movie option added to a CineSync room.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "poster": { "type": "string" },
+        "backdrop": { "type": "string" },
+        "rating": { "type": "number" },
+        "year": { "type": "number" },
+        "genre": { "type": "string" },
+        "overview": { "type": "string" },
+        "source": { "type": "string", "enum": ["tmdb", "custom"] },
+        "addedBy": { "type": "string" },
+        "addedAt": { "type": "string", "format": "date-time" },
+        "voteCount": { "type": "number" }
+      }
+    },
+    "SafeWatchGuide": {
+      "title": "SafeWatch Guide",
+      "description": "A spoiler-free movie suitability guide generated by AI.",
+      "type": "object",
+      "properties": {
+        "movieId": { "type": "string" },
+        "movieTitle": { "type": "string" },
+        "poster": { "type": "string" },
+        "genre": { "type": "string" },
+        "year": { "type": "string" },
+        "certification": { "type": "string" },
+        "guideText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["movieId", "movieTitle", "guideText", "createdAt"]
+    },
+    "BudgetPlan": {
+      "title": "Movie Budget Plan",
+      "description": "An AI-generated watch-cost plan for a specific movie and budget.",
+      "type": "object",
+      "properties": {
+        "movieId": { "type": "string" },
+        "movieTitle": { "type": "string" },
+        "poster": { "type": "string" },
+        "genre": { "type": "string" },
+        "year": { "type": "string" },
+        "totalBudget": { "type": "string" },
+        "currency": { "type": "string" },
+        "groupSize": { "type": "string" },
+        "watchingStyle": { "type": "string" },
+        "mood": { "type": "string" },
+        "snackPreference": { "type": "string" },
+        "planText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["movieId", "movieTitle", "totalBudget", "currency", "planText", "createdAt"]
+    },
+    "MatchResult": {
+      "title": "WatchTogether Match Result",
+      "description": "An AI-powered group movie preference match result.",
+      "type": "object",
+      "properties": {
+        "viewers": { "type": "array", "items": { "type": "object" } },
+        "movieSource": { "type": "string" },
+        "bestMatchTitle": { "type": "string" },
+        "compatibilityScore": { "type": "string" },
+        "resultText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["viewers", "movieSource", "bestMatchTitle", "compatibilityScore", "resultText", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile data."
+    },
+    "/users/{userId}/matchResults/{matchId}": {
+      "schema": "MatchResult",
+      "description": "Saved group movie match results for a user."
+    },
+    "/users/{userId}/watchSchedules/{scheduleId}": {
+      "schema": "WatchSchedule",
+      "description": "Scheduled movies for a user."
+    },
+    "/users/{userId}/safeWatchGuides/{guideId}": {
+      "schema": "SafeWatchGuide",
+      "description": "Saved suitability guides for a user."
+    },
+    "/users/{userId}/budgetPlans/{planId}": {
+      "schema": "BudgetPlan",
+      "description": "Saved budget plans for a user."
+    },
+    "/users/{userId}/watchlist/{movieId}": {
+      "schema": "WatchlistItem",
+      "description": "Collection of movies saved by a specific user."
+    },
+    "/endorsements/{movieId}/users/{userId}": {
+      "schema": "Endorsement",
+      "description": "Individual users who endorsed a movie."
+    },
+    "/customMovies/{movieId}": {
+      "schema": "CustomMovie",
+      "description": "Manually curated movies by administrators."
+    },
+    "/cinesyncRooms/{roomId}": {
+      "schema": "CineSyncRoom",
+      "description": "Decision rooms for groups."
+    },
+    "/cinesyncRooms/{roomId}/movies/{movieId}": {
+      "schema": "CineSyncMovie",
+      "description": "Movie options within a room."
+    }
+  }
+}

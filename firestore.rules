@@ -1,0 +1,238 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // WatchlistItem Validation
+    function isValidWatchlistItem(data) {
+      return data.keys().hasAll(['id', 'title', 'poster', 'addedAt']) &&
+             data.id is string && data.id.size() <= 64 &&
+             data.title is string && data.title.size() <= 200 &&
+             data.poster is string && data.poster.size() <= 1000 &&
+             (data.rating == null || data.rating is number) &&
+             (data.year == null || data.year is number) &&
+             (data.genre == null || data.genre is list) &&
+             (data.overview == null || data.overview is string) &&
+             data.addedAt == request.time;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && 
+             ((exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+              request.auth.token.email == 'chitkoko.ali@gmail.com');
+    }
+
+    // User Profile Validation
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt', 'updatedAt']) &&
+             data.email is string && data.email.size() <= 200 &&
+             data.role in ['user', 'admin'] &&
+             (data.get('displayName', '') is string && data.get('displayName', '').size() <= 100) &&
+             (data.get('bio', '') is string && data.get('bio', '').size() <= 1000) &&
+             (data.get('phone', '') is string && data.get('phone', '').size() <= 50) &&
+             (data.get('favoriteGenre', '') is string && data.get('favoriteGenre', '').size() <= 50);
+    }
+
+    // Watch Plan Validation
+    function isValidWatchPlan(data) {
+      return data.keys().hasAll(['title', 'mood', 'availableTime', 'genre', 'watchingWith', 'planText', 'createdAt']) &&
+             data.title is string && data.title.size() <= 200 &&
+             data.mood is string && data.mood.size() <= 100 &&
+             data.availableTime is string && data.availableTime.size() <= 100 &&
+             data.genre is string && data.genre.size() <= 100 &&
+             data.watchingWith is string && data.watchingWith.size() <= 100 &&
+             data.planText is string && data.planText.size() <= 100000 &&
+             data.createdAt == request.time;
+    }
+
+    // Watch Schedule Validation
+    function isValidWatchSchedule(data) {
+      return data.keys().hasAll(['movieId', 'movieTitle', 'watchDate', 'watchTime', 'status', 'createdAt', 'updatedAt']) &&
+             data.movieId is string &&
+             data.movieTitle is string && data.movieTitle.size() <= 300 &&
+             data.watchDate is string &&
+             data.watchTime is string &&
+             data.status in ['scheduled', 'watched', 'cancelled'] &&
+             data.createdAt is timestamp &&
+             data.updatedAt == request.time;
+    }
+
+    // SafeWatch Guide Validation
+    function isValidSafeWatchGuide(data) {
+      return data.keys().hasAll(['movieId', 'movieTitle', 'guideText', 'createdAt']) &&
+             data.movieId is string &&
+             data.movieTitle is string && data.movieTitle.size() <= 300 &&
+             data.guideText is string && data.guideText.size() <= 10000 &&
+             data.createdAt == request.time;
+    }
+
+    // Budget Plan Validation
+    function isValidBudgetPlan(data) {
+      return data.keys().hasAll(['movieId', 'movieTitle', 'totalBudget', 'currency', 'planText', 'createdAt']) &&
+             data.movieId is string &&
+             data.movieTitle is string && data.movieTitle.size() <= 300 &&
+             data.totalBudget is string &&
+             data.currency is string &&
+             data.planText is string && data.planText.size() <= 15000 &&
+             data.createdAt == request.time;
+     }
+
+    // Match Result Validation
+    function isValidMatchResult(data) {
+      return data.keys().hasAll(['viewers', 'movieSource', 'bestMatchTitle', 'compatibilityScore', 'resultText', 'createdAt']) &&
+             data.viewers is list &&
+             data.movieSource is string &&
+             data.bestMatchTitle is string &&
+             data.compatibilityScore is string &&
+             data.resultText is string && data.resultText.size() <= 50000 &&
+             data.createdAt == request.time;
+    }
+
+    // Endorsement Validation
+    function isValidEndorsement(data) {
+      return data.keys().hasAll(['userId', 'movieId', 'movieTitle', 'endorsedAt']) &&
+             data.userId == request.auth.uid &&
+             data.movieId is string &&
+             data.movieTitle is string &&
+             (data.endorsedAt == request.time || data.endorsedAt is timestamp);
+    }
+
+    // Custom Movie Validation
+    function isValidCustomMovie(data) {
+      return data.keys().hasAll(['title', 'poster', 'rating', 'year', 'genre', 'overview', 'createdBy', 'createdAt', 'updatedAt']) &&
+             data.title is string && data.title.size() <= 200 &&
+             data.poster is string && data.poster.size() <= 1000 &&
+             data.rating is number && data.rating >= 0 && data.rating <= 10 &&
+             data.year is number &&
+             data.genre is list &&
+             data.overview is string && data.overview.size() <= 2000 &&
+             data.createdBy is string &&
+             (data.get('backdrop', '') is string && data.get('backdrop', '').size() <= 1000) &&
+             (data.get('trailerUrl', '') is string && data.get('trailerUrl', '').size() <= 1000);
+    }
+
+    // User Profile Rules
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if isSignedIn() && request.auth.uid == userId && 
+                      (request.resource.data.role == 'user' || request.auth.token.email == 'chitkoko.ali@gmail.com') &&
+                      isValidUserProfile(request.resource.data);
+      
+      allow update: if isSignedIn() && request.auth.uid == userId && 
+                      (request.resource.data.role == resource.data.role || request.auth.token.email == 'chitkoko.ali@gmail.com') &&
+                      isValidUserProfile(request.resource.data);
+
+      match /watchlist/{movieId} {
+        allow read: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() && request.auth.uid == userId && 
+                        isValidId(movieId) && isValidWatchlistItem(request.resource.data);
+        allow delete: if isSignedIn() && request.auth.uid == userId;
+      }
+
+      match /watchPlans/{planId} {
+        allow read: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() && request.auth.uid == userId &&
+                        isValidWatchPlan(request.resource.data);
+        allow delete: if isSignedIn() && request.auth.uid == userId;
+      }
+
+      match /watchSchedules/{scheduleId} {
+        allow read: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() && request.auth.uid == userId &&
+                        isValidWatchSchedule(request.resource.data);
+        allow update: if isSignedIn() && request.auth.uid == userId &&
+                        isValidWatchSchedule(request.resource.data);
+        allow delete: if isSignedIn() && request.auth.uid == userId;
+      }
+
+      match /safeWatchGuides/{guideId} {
+        allow read: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() && request.auth.uid == userId &&
+                        isValidSafeWatchGuide(request.resource.data);
+        allow delete: if isSignedIn() && request.auth.uid == userId;
+      }
+
+      match /budgetPlans/{planId} {
+        allow read: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() && request.auth.uid == userId &&
+                        isValidBudgetPlan(request.resource.data);
+        allow delete: if isSignedIn() && request.auth.uid == userId;
+      }
+
+      match /matchResults/{matchId} {
+        allow read, list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() && request.auth.uid == userId &&
+                        isValidMatchResult(request.resource.data);
+        allow delete: if isSignedIn() && request.auth.uid == userId;
+      }
+    }
+
+    // Endorsements Rules
+    match /endorsements/{movieId}/users/{userId} {
+      allow read: if true;
+      allow create: if isOwner(userId) && isValidEndorsement(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    // Custom Movies
+    match /customMovies/{movieId} {
+      allow read: if true;
+      allow create: if isAdmin() && 
+                      request.resource.data.createdAt == request.time &&
+                      request.resource.data.updatedAt == request.time &&
+                      request.resource.data.createdBy == request.auth.uid &&
+                      isValidCustomMovie(request.resource.data);
+      
+      allow update: if isAdmin() && 
+                      request.resource.data.updatedAt == request.time &&
+                      request.resource.data.createdAt == resource.data.createdAt &&
+                      request.resource.data.createdBy == resource.data.createdBy &&
+                      isValidCustomMovie(request.resource.data);
+      
+      allow delete: if isAdmin() || isOwner(resource.data.createdBy);
+    }
+
+    // CineSync Rooms Rules
+    match /cinesyncRooms/{roomId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.creatorId == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.creatorId == request.auth.uid;
+
+      match /movies/{movieId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn();
+        allow delete: if isSignedIn() && 
+          get(/databases/$(database)/documents/cinesyncRooms/$(roomId)).data.creatorId == request.auth.uid;
+      }
+
+      match /votes/{voteId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+        allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      }
+
+      match /participants/{userId} {
+        allow read: if isSignedIn();
+        allow create, update: if isSignedIn() && userId == request.auth.uid;
+        allow delete: if isSignedIn() && userId == request.auth.uid;
+      }
+    }
+  }
+}
